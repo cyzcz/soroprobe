@@ -55,11 +55,6 @@ func contractBytesVal(t *testing.T, contractID string) xdr.ScVal {
 	return xdr.ScVal{Type: xdr.ScValTypeScvBytes, Bytes: &b}
 }
 
-func u32Val(v uint32) xdr.ScVal {
-	u := xdr.Uint32(v)
-	return xdr.ScVal{Type: xdr.ScValTypeScvU32, U32: &u}
-}
-
 func vecVal(items ...xdr.ScVal) xdr.ScVal {
 	vec := xdr.ScVec(items)
 	ptr := &vec
@@ -82,10 +77,10 @@ func TestSimulateTraceRecordedFixtures(t *testing.T) {
 		require.Len(t, res.CallTree, 1)
 
 		root := res.CallTree[0]
-		assert.Equal(t, stellartest.SACContract, root.ContractID)
+		assert.Equal(t, stellartest.SACContract, root.Contract)
 		assert.Equal(t, "decimals", root.Function)
-		assert.True(t, root.Success)
-		assert.Equal(t, uint32(7), root.ReturnValue)
+		assert.True(t, root.Returned)
+		assert.Equal(t, uint32(7), root.Return)
 	})
 
 	t.Run("failed call attaches diagnostic error to the failing frame", func(t *testing.T) {
@@ -98,9 +93,9 @@ func TestSimulateTraceRecordedFixtures(t *testing.T) {
 		require.Len(t, res.CallTree, 1)
 
 		root := res.CallTree[0]
-		assert.Equal(t, stellartest.SACContract, root.ContractID)
+		assert.Equal(t, stellartest.SACContract, root.Contract)
 		assert.Equal(t, "no_such_fn", root.Function)
-		assert.False(t, root.Success)
+		assert.False(t, root.Returned)
 		assert.Contains(t, root.Error, "symbol not found")
 	})
 }
@@ -136,18 +131,18 @@ func TestSimulateTraceNestedCrossContractCalls(t *testing.T) {
 	require.Len(t, res.CallTree, 1)
 
 	root := res.CallTree[0]
-	assert.Equal(t, stellartest.SACContract, root.ContractID)
+	assert.Equal(t, stellartest.SACContract, root.Contract)
 	assert.Equal(t, "decimals", root.Function)
 	assert.Equal(t, []any{uint32(100)}, root.Args)
-	assert.Equal(t, uint32(7), root.ReturnValue)
+	assert.Equal(t, uint32(7), root.Return)
 	require.Len(t, root.Calls, 1)
 
 	child := root.Calls[0]
-	assert.Equal(t, stellartest.WasmContract, child.ContractID)
+	assert.Equal(t, stellartest.WasmContract, child.Contract)
 	assert.Equal(t, "quote", child.Function)
 	assert.Equal(t, []any{uint32(50)}, child.Args)
-	assert.Equal(t, uint32(250), child.ReturnValue)
-	assert.True(t, child.Success)
+	assert.Equal(t, uint32(250), child.Return)
+	assert.True(t, child.Returned)
 
 	// Verify nested JSON emission.
 	rawJSON, err := json.Marshal(res)
