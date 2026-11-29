@@ -239,10 +239,7 @@ func (p *Prober) SimulateBatch(ctx context.Context, req SimulateBatchRequest) (*
 type SimulateResult struct {
 	ContractID string   `json:"contract_id"`
 	Function   string   `json:"function"`
-	Args       []string `json:"args,omitempty"`
-	// DecodedArgs are the decoded argument values when simulating a prebuilt
-	// transaction envelope.
-	DecodedArgs []any `json:"decoded_args,omitempty"`
+	Args []string `json:"args,omitempty"`
 
 	// Signature is the function's declared signature, present when the
 	// arguments were typed from the contract's interface.
@@ -362,7 +359,7 @@ func (p *Prober) Simulate(ctx context.Context, req SimulateRequest) (*SimulateRe
 		decodedArgs []any
 		envAuth     []xdr.SorobanAuthorizationEntry
 		contract    xdr.ScAddress
-		args        []string
+		args        []xdr.ScVal
 	)
 
 	if req.Envelope != "" {
