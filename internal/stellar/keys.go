@@ -122,3 +122,29 @@ func DecodeEntryData(b64 string) (xdr.LedgerEntryData, error) {
 	}
 	return data, nil
 }
+
+// ParseAccountID converts a strkey account address ("G...") into an AccountId.
+func ParseAccountID(address string) (xdr.AccountId, error) {
+	var id xdr.AccountId
+	if err := id.SetAddress(address); err != nil {
+		return xdr.AccountId{}, fmt.Errorf("invalid account id %q: %w", address, err)
+	}
+	return id, nil
+}
+
+// AccountKey returns the LedgerKey for an account entry.
+func AccountKey(accountID xdr.AccountId) xdr.LedgerKey {
+	return xdr.LedgerKey{
+		Type:    xdr.LedgerEntryTypeAccount,
+		Account: &xdr.LedgerKeyAccount{AccountId: accountID},
+	}
+}
+
+// SettingKey is the ledger key of a network configuration setting,
+// such as the per-transaction resource limits.
+func SettingKey(id xdr.ConfigSettingId) xdr.LedgerKey {
+	return xdr.LedgerKey{
+		Type:          xdr.LedgerEntryTypeConfigSetting,
+		ConfigSetting: &xdr.LedgerKeyConfigSetting{ConfigSettingId: id},
+	}
+}

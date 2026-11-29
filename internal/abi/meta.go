@@ -15,8 +15,6 @@ import (
 	"github.com/soroworks/soroprobe/internal/stellar"
 )
 
-const contractMetaSection = "contractmetav0"
-
 // BuildMeta holds the contract metadata decoded from the Wasm module's
 // "contractmetav0" custom section alongside the module's SHA-256 hash.
 type BuildMeta struct {
