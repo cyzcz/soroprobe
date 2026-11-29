@@ -270,27 +270,6 @@ building one. It must hold a single InvokeHostFunction operation.
 	return cmd
 }
 
-func readEnvelopeFile(stdin io.Reader, path string) (string, error) {
-	r := stdin
-	if path != "-" {
-		f, err := os.Open(path) //nolint:gosec // --envelope-file is an operator-supplied path.
-		if err != nil {
-			return "", fmt.Errorf("read envelope file %s: %w", path, err)
-		}
-		defer func() { _ = f.Close() }()
-		r = f
-	}
-	raw, err := io.ReadAll(r)
-	if err != nil {
-		return "", fmt.Errorf("read envelope file %s: %w", path, err)
-	}
-	trimmed := strings.TrimSpace(string(raw))
-	if trimmed == "" {
-		return "", fmt.Errorf("envelope file %s is empty", path)
-	}
-	return trimmed, nil
-}
-
 // readBaseline reads a saved simulation report to compare a cost against.
 //
 // The file is a previous --json output, so it holds more fields than the

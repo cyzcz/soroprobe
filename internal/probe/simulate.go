@@ -239,7 +239,7 @@ func (p *Prober) SimulateBatch(ctx context.Context, req SimulateBatchRequest) (*
 type SimulateResult struct {
 	ContractID string   `json:"contract_id"`
 	Function   string   `json:"function"`
-	Args []string `json:"args,omitempty"`
+	Args       []string `json:"args,omitempty"`
 
 	// Signature is the function's declared signature, present when the
 	// arguments were typed from the contract's interface.
