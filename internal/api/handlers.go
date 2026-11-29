@@ -208,7 +208,7 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	result, err := s.prober.Check(r.Context(), probe.CheckRequest{
+	checkReq := probe.CheckRequest{
 		ContractID:     chi.URLParam(r, "contract"),
 		Function:       query.Get("fn"),
 		Args:           query["arg"],
@@ -216,7 +216,36 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 		DataKeys:       query["key"],
 		DataDurability: durability,
 		Standard:       query.Get("standard"),
-	})
+	}
+
+	if val := query.Get("max_instructions"); val != "" {
+		v, err := strconv.ParseUint(val, 10, 32)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("invalid max_instructions: %w", err))
+			return
+		}
+		u32v := uint32(v) //nolint:gosec // G115: bounded by ParseUint(,10,32)
+		checkReq.MaxInstructions = &u32v
+	}
+	if val := query.Get("max_fee"); val != "" {
+		v, err := strconv.ParseInt(val, 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("invalid max_fee: %w", err))
+			return
+		}
+		checkReq.MaxFeeStroops = &v
+	}
+	if val := query.Get("max_write_bytes"); val != "" {
+		v, err := strconv.ParseUint(val, 10, 32)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("invalid max_write_bytes: %w", err))
+			return
+		}
+		u32v := uint32(v) //nolint:gosec // G115: bounded by ParseUint(,10,32)
+		checkReq.MaxWriteBytes = &u32v
+	}
+
+	result, err := s.prober.Check(r.Context(), checkReq)
 	if err != nil {
 		writeError(w, statusForError(err), err)
 		return
@@ -226,6 +255,45 @@ func (s *Server) handleCheck(w http.ResponseWriter, r *http.Request) {
 	// body is returned with 200 and callers read "ok". Returning 5xx here would
 	// conflate an unhealthy contract with a broken service.
 	writeJSON(w, http.StatusOK, result)
+}
+
+func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
+	contractID := chi.URLParam(r, "contract")
+	if contractID == "" {
+		writeError(w, http.StatusBadRequest, errors.New("contract id is required"))
+		return
+	}
+
+	opts := probe.EventsOptions{
+		Topic:  r.URL.Query().Get("topic"),
+		Cursor: r.URL.Query().Get("cursor"),
+	}
+
+	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
+		limit, err := strconv.ParseUint(limitStr, 10, 32)
+		if err != nil || limit == 0 {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("invalid limit %q", limitStr))
+			return
+		}
+		opts.Limit = uint(limit)
+	}
+
+	if startStr := r.URL.Query().Get("start_ledger"); startStr != "" {
+		start, err := strconv.ParseUint(startStr, 10, 32)
+		if err != nil || start == 0 {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("invalid start_ledger %q", startStr))
+			return
+		}
+		opts.StartLedger = uint32(start)
+	}
+
+	res, err := s.prober.Events(r.Context(), contractID, opts)
+	if err != nil {
+		writeError(w, statusForError(err), err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, res)
 }
 
 func durabilityParam(r *http.Request) (health.Durability, error) {
