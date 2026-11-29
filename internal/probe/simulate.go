@@ -280,7 +280,7 @@ type SimulateResult struct {
 
 	// CallTree is the nested cross-contract invocation tree reconstructed
 	// from diagnostic events when Trace is requested.
-	CallTree []*CallFrame `json:"call_tree,omitempty"`
+	CallTree []*TraceFrame `json:"call_tree,omitempty"`
 
 	// Auth lists the authorization entries the call requires.
 	Auth []AuthEntry `json:"auth,omitempty"`
@@ -583,11 +583,12 @@ func (p *Prober) buildSimulateResult(ctx context.Context, req SimulateRequest, r
 	}
 
 	if req.Trace {
-		tree, err := p.buildCallTree(ctx, resp.EventsXDR, resp.Error)
+		frames, err := buildCallTrace(resp.EventsXDR)
 		if err != nil {
 			p.log.Debug("could not build call tree", "err", err)
 		} else {
-			result.CallTree = tree
+			p.nameTraceArgs(ctx, frames)
+			result.CallTree = frames
 		}
 	}
 

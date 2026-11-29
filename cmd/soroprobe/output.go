@@ -718,7 +718,7 @@ func renderAuthorizedInvocation(bw *bufWriter, s styler, inv *probe.AuthorizedIn
 	}
 }
 
-func renderCallFrame(bw *bufWriter, s styler, frame *probe.CallFrame, indent string) {
+func renderCallFrame(bw *bufWriter, s styler, frame *probe.TraceFrame, indent string) {
 	var args []string
 	for _, arg := range frame.Args {
 		b, err := json.Marshal(arg)
@@ -729,17 +729,17 @@ func renderCallFrame(bw *bufWriter, s styler, frame *probe.CallFrame, indent str
 		}
 	}
 	target := frame.Function
-	if frame.ContractID != "" {
-		target = frame.ContractID + "::" + frame.Function
+	if frame.Contract != "" {
+		target = frame.Contract + "::" + frame.Function
 	}
 	line := fmt.Sprintf("%s%s(%s)", indent, target, strings.Join(args, ", "))
-	if frame.HasReturn {
+	if frame.Returned {
 		ret := "(void)"
-		if frame.ReturnValue != nil {
-			if b, err := json.Marshal(frame.ReturnValue); err == nil {
+		if frame.Return != nil {
+			if b, err := json.Marshal(frame.Return); err == nil {
 				ret = string(b)
 			} else {
-				ret = fmt.Sprint(frame.ReturnValue)
+				ret = fmt.Sprint(frame.Return)
 			}
 		}
 		line += " -> " + ret
